@@ -1,0 +1,5 @@
+- name: get user to have passwordless sudo
+  template:
+    src: additional_sudoers.j2
+    dest: /etc/sudoers.d/additional_sudoers
+    validate: /usr/sbin/visudo -cf %s

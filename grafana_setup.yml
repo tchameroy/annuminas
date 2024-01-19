@@ -1,0 +1,5 @@
+- hosts: grafana
+  gather_facts: true
+  become: true
+  roles:
+    - grafana_setup

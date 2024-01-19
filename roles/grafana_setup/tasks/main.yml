@@ -1,0 +1,21 @@
+---
+# - name: test command uptime
+#   shell: uptime
+#   register: uptime_output
+
+# - debug: "{{ uptime_output.stdout }}"
+
+- name: create docker volume
+  shell: sudo docker volume create grafana-storage
+
+# - name: setup data dir for grafana
+#   file:
+#     path: /data
+#     state: directory
+#     mode: '0755'
+
+# - name: install grafana via docker
+#   shell: sudo docker run -d --user 1000 -p 3000:3000 --name=grafana-{{ grafana_version }} --volume "/data:/var/lib/grafana" grafana/grafana-oss:{{ grafana_version }}-ubuntu
+
+- name: install grafana via docker
+  shell: sudo docker run -d -p 3000:3000 --name=grafana-{{ grafana_version }} -v  grafana-storage:/var/lib/grafana grafana/grafana-oss:{{ grafana_version }}-ubuntu

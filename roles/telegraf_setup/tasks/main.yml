@@ -1,0 +1,3 @@
+---
+- name: install via docker
+  shell: sudo docker pull telegraf

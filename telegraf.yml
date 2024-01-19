@@ -1,0 +1,5 @@
+- hosts: influxdb01
+  gather_facts: true
+  become: true
+  roles:
+    - telegraf_setup
