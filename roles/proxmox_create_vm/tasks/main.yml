@@ -1,0 +1,169 @@
+---
+#Setting target host
+- name: Select target node
+  ansible.builtin.pause:
+    prompt: "Which proxmox node to provision instance on? (1,2,3) [1]"
+  register: result_node
+  until: result_node.user_input in ["1","2","3",""]
+  retries: 3
+  delay: 1
+
+- name: If no user input, set default value
+  ansible.builtin.debug:
+    msg: "{{ result_node.user_input if result_node.user_input else default_target_host}}"
+  register: result_node
+
+- name: Set target node variable
+  ansible.builtin.set_fact:
+    node: "{{ result_node.msg }}"
+
+# Setting instance name
+- name: Set instance name
+  ansible.builtin.pause:
+    prompt: "Instance name?(no spaces)"
+  register: result_instance_name
+  until: result_instance_name.user_input !=""
+  retries: 3
+  delay: 1
+
+- name: Set instance name var
+  ansible.builtin.set_fact:
+    instance_name: "{{ result_instance_name.user_input }}"
+
+# Setting instance memory
+- name: Set instance memory
+  ansible.builtin.pause:
+    prompt: "How much memory? (MB) [{{ default_memory }}]"
+  register: result_memory
+  retries: 3
+  delay: 1
+
+- name: If no user input, set default value
+  ansible.builtin.debug:
+    msg: "{{ result_memory.user_input if result_memory.user_input else default_memory}}"
+  register: result_memory
+
+- name: Set target memory variable
+  ansible.builtin.set_fact:
+    memory: "{{ result_memory.msg }}"
+
+# Setting instance disk
+- name: Set instance disk
+  ansible.builtin.pause:
+    prompt: "How much disk? (GiB) [{{ default_disk_size }}]"
+  register: result_disk
+  retries: 3
+  delay: 1
+
+- name: If no user input, set default value
+  ansible.builtin.debug:
+    msg: "{{ result_disk.user_input if result_disk.user_input else default_disk_size}}"
+  register: result_disk
+
+- name: Set target disk variable
+  ansible.builtin.set_fact:
+    disk: "{{ result_disk.msg }}"
+
+# Setting instance cpu cores
+- name: Set instance cpu
+  ansible.builtin.pause:
+    prompt: "How many cpu cores? [{{ default_cpu_cores }}]"
+  register: result_cpu
+  retries: 3
+  delay: 1
+
+- name: If no user input, set default value
+  ansible.builtin.debug:
+    msg: "{{ result_cpu.user_input if result_cpu.user_input else default_cpu_cores}}"
+  register: result_cpu
+
+- name: Set target cpu variable
+  ansible.builtin.set_fact:
+    cpu: "{{ result_cpu.msg }}"
+
+# Check all user defined parameters
+- name: Instance parameter overview
+  ansible.builtin.pause:
+    prompt: " \n
+    ----------------- \n
+    Target Node:     pve0{{ result_node }} \n
+    Instance Name:   {{ instance_name }} \n
+    Memory:          {{ memory }} MB \n
+    Disk Space:      {{ disk }} GiB \n
+    CPU Cores:       {{ cpu }} \n
+    ----------------- \n
+    \n
+    Are the above parameters correct? (y,n)"
+  register: overview_result
+  until: overview_result.user_input in ["y","n"]
+  retries: 3
+  delay: 1
+
+- name: Fail if instance parameters are incorrect
+  ansible.builtin.fail: msg="Bailing due to incorrect instance parameters"
+  when: overview_result.user_input == "n"
+
+- name: Create working directory
+  ansible.builtin.file:
+    path: "/tmp/{{ instance_name }}"
+    state: directory
+
+- name: Render user-data
+  ansible.builtin.template:
+    src: user-data.j2
+    dest: "/tmp/{{ instance_name }}/user-data"
+
+- name: Render meta-data
+  ansible.builtin.template:
+    src: meta-data.j2
+    dest: "/tmp/{{ instance_name }}/meta-data"
+
+- name: Create seed ISO
+  ansible.builtin.command: >
+    genisoimage
+    -output /var/lib/vz/template/iso/{{ instance_name }}-seed.iso
+    -volid cidata
+    -joliet
+    -rock
+    /tmp/{{ instance_name }}/user-data
+    /tmp/{{ instance_name }}/meta-data
+
+# Create the instance
+- name: Create proxmox vm
+  community.proxmox.proxmox_kvm:
+    api_user: "{{ proxmox_user }}"
+    api_token_id: "{{ strider_api_token_id }}"
+    api_token_secret: "{{ strider_api_token }}"
+    api_host: "{{ inventory_hostname }}"
+    name: "{{ instance_name }}"
+    cores: "{{ cpu }}"
+    memory: "{{ memory }}"
+    state: present
+    agent: enabled=1
+    net:
+      net0: 'virtio,bridge=vmbr0'
+    scsihw: virtio-scsi-pci
+    scsi:
+      scsi0: nvme-zpool:{{ disk }}
+    node: pve01
+    ide:
+      ide2: "local:iso/ubuntu-24.04.4-live-server-amd64.iso,media=cdrom"
+      ide3: "local:iso/{{ instance_name }}-seed.iso,media=cdrom"
+
+- name: Wait for VM to finish provisioning
+  shell: qm list | awk '{print $2}' | grep -x "{{ instance_name }}"
+  register: vm_check
+  until: vm_check.rc == 0
+  retries: 10
+  delay: 1
+  changed_when: false
+
+- name: Start proxmox vm
+  community.proxmox.proxmox_kvm:
+    api_user: "{{ proxmox_user }}"
+    api_token_id: "{{ strider_api_token_id }}"
+    api_token_secret: "{{ strider_api_token }}"
+    api_host: "{{ inventory_hostname }}"
+    node: pve01
+    name: "{{ instance_name }}"
+    state: started

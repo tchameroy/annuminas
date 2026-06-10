@@ -1,0 +1,7 @@
+---
+- hosts: proxmox
+  gather_facts: true
+  become: true
+  # remote_user: root
+  roles:
+    - proxmox_create_vm

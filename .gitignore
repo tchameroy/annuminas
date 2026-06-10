@@ -1,0 +1,3 @@
+# Credentials
+inventory/group_vars/all/creds.yml
+vault.txt

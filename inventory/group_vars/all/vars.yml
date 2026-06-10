@@ -1,0 +1,3 @@
+---
+ansible_become_pass: "{{ strider_password }}"
+strider_user: strider

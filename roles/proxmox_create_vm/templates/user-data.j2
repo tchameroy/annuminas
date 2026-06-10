@@ -1,0 +1,33 @@
+#cloud-config
+runcmd:
+  - [eval, 'echo $(cat /proc/cmdline) "autoinstall" > /root/cmdline']
+  - [eval, 'mount -n --bind -o ro /root/cmdline /proc/cmdline']
+  - [eval, 'snap restart subiquity.subiquity-server']
+  - [eval, 'snap restart subiquity.subiquity-service']
+
+autoinstall:
+  version: 1
+
+  apt:
+    primary:
+      - arches: [default]
+        uri: https://us.archive.ubuntu.com/ubuntu/
+    security:
+      - arches: [default]
+        uri: https://us.archive.ubuntu.com/ubuntu/
+
+  identity:
+    hostname: {{ instance_name }}
+    username: {{ strider_user }}
+    password: {{ strider_password_hash }}
+
+  ssh:
+    install-server: true
+    authorized-keys:
+      - {{ strider_ssh_key }}
+
+  packages:
+    - qemu-guest-agent
+
+  late-commands:
+    - curtin in-target --target=/target -- systemctl enable qemu-guest-agent
