@@ -4,6 +4,4 @@ packages:
     - vim
     - ntp
     - python3
-    - docker
-    - docker.io
-    - docker-compose
+    - jq

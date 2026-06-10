@@ -1,16 +1,8 @@
-# - name: Install prerequisite packages
-#   ansible.builtin.apt:
-#     name: "{{ item }}"
-#   with_items: "{{ prerequisite_packages }}"
-
+---
 - name: Install packages
   ansible.builtin.apt:
     name: "{{ item }}"
   with_items: "{{ packages }}"
-
-# - name: apt clean
-#   ansible.builtin.apt:
-#     clean: yes
 
 - name: Update all packages
   ansible.builtin.apt:

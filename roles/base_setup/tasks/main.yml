@@ -1,5 +1,37 @@
 - name: get user to have passwordless sudo
-  template:
+  ansible.builtin.template:
     src: additional_sudoers.j2
     dest: /etc/sudoers.d/additional_sudoers
+    owner: root
+    group: root
+    mode: "0440"
     validate: /usr/sbin/visudo -cf %s
+
+- name: Check authorized_keys exists
+  ansible.builtin.stat:
+    path: /home/{{ strider_user }}/.ssh/authorized_keys
+  register: authorized_keys_stat
+
+- name: Fail if authorized_keys is missing or empty
+  ansible.builtin.fail:
+    msg: "Refusing to disable SSH password login because authorized_keys is missing or empty."
+  when: not authorized_keys_stat.stat.exists or authorized_keys_stat.stat.size == 0
+
+- name: Read authorized_keys
+  ansible.builtin.slurp:
+    src: /home/{{ strider_user }}/.ssh/authorized_keys
+  register: authorized_keys_file
+
+- name: Fail if expected SSH key is missing
+  ansible.builtin.fail:
+    msg: "Refusing to disable SSH password login because strider_ssh_key was not found in authorized_keys."
+  when: strider_ssh_key not in (authorized_keys_file.content | b64decode)
+
+- name: Configure SSH hardening
+  ansible.builtin.template:
+    src: 99-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart ssh
