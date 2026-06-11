@@ -1,12 +1,12 @@
 [all]
 pve01 ansible_host=192.168.0.30 ansible_user=root ansible_python_interpreter=/opt/ansible-venv/bin/python
-beacons01 ansible_host=192.168.0.217
+palantir01 ansible_host=192.168.0.93
 
 [vms]
-beacons01
+palantir01
 
 [grafana]
-beacons01
+palantir01
 
 [proxmox]
 pve01
@@ -15,4 +15,7 @@ pve01
 pve01
 
 [ubuntu]
-beacons01
+palantir01
+
+[kubernetes]
+palantir01

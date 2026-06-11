@@ -1,0 +1,6 @@
+---
+- name: Setup Kubernetes
+  hosts: kubernetes
+  become: true
+  roles:
+    - kubernetes
