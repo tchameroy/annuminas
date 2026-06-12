@@ -2,20 +2,23 @@
 pve01 ansible_host=192.168.0.30 ansible_user=root ansible_python_interpreter=/opt/ansible-venv/bin/python
 palantir01 ansible_host=192.168.0.93
 
-[vms]
-palantir01
+[baremetal]
+pve01
 
 [grafana]
 palantir01
 
-[proxmox]
-pve01
+[kubernetes]
+palantir01
 
-[baremetal]
+[kubernetes_control_plane]
+palantir01 cluster_name=palantir
+
+[proxmox]
 pve01
 
 [ubuntu]
 palantir01
 
-[kubernetes]
+[vms]
 palantir01

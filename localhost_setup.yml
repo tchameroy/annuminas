@@ -1,0 +1,13 @@
+- name: Setup localhost
+  hosts: localhost
+  connection: local
+  roles:
+    - localhost_setup
+
+- name: Fetch kubeconfigs
+  hosts: kubernetes_control_plane
+  become: false
+  tasks:
+    - import_role:
+        name: localhost_setup
+        tasks_from: kubeconfig
