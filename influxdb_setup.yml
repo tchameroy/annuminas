@@ -1,5 +1,0 @@
-- hosts: influxdb
-  gather_facts: true
-  become: true
-  roles:
-    - influxdb_setup
