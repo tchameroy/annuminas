@@ -8,4 +8,11 @@ locals {
     service_type  = "NodePort"
     node_port     = 30080
   }
+
+  kube_prometheus_stack = {
+    chart_version               = "86.2.3"
+    prometheus_operator_version = "0.91.0"
+    storage_size                = "20Gi"
+    retention                   = "15d"
+  }
 }
