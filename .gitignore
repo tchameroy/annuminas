@@ -1,3 +1,12 @@
 # Credentials
-inventory/group_vars/all/creds.yml
-vault.txt
+ansible/inventory/group_vars/all/creds.yml
+ansible/vault.txt
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Local kubeconfigs
+.kube/
