@@ -1,2 +1,6 @@
 ---
 proxmox_user: root@pam
+proxmox_host: "{{ groups['proxmox'][0] }}"
+proxmox_exporter_user: prometheus
+proxmox_exporter_realm: pve
+proxmox_exporter_token_name: pve-exporter

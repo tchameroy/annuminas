@@ -1,0 +1,6 @@
+---
+- name: Setup proxmox exporter
+  hosts: proxmox
+  become: true
+  roles:
+    - proxmox_exporter

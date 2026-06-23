@@ -1,0 +1,26 @@
+---
+- name: Create Prometheus Proxmox user
+  community.proxmox.proxmox_user:
+    api_host: "{{ proxmox_host }}"
+    api_user: "{{ proxmox_user }}"
+    api_token_id: "{{ strider_api_token_id }}"
+    api_token_secret: "{{ strider_api_token }}"
+    userid: "{{ proxmox_exporter_user }}@{{ proxmox_exporter_realm }}"
+    state: present
+
+
+- name: Grant PVEAuditor role to exporter user
+  ansible.builtin.uri:
+    url: "https://{{ proxmox_host }}:8006/api2/json/access/acl"
+    method: PUT
+    validate_certs: false
+    headers:
+      Authorization: "PVEAPIToken={{ proxmox_user }}!{{ strider_api_token_id }}={{ strider_api_token }}"
+    body_format: form-urlencoded
+    body:
+      path: /
+      users: "{{ proxmox_exporter_user }}@{{ proxmox_exporter_realm }}"
+      roles: PVEAuditor
+      propagate: 1
+  register: proxmox_exporter_acl
+  changed_when: proxmox_exporter_acl.status == 200
