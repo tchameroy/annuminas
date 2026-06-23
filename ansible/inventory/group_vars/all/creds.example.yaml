@@ -1,0 +1,9 @@
+---
+strider_ssh_key:
+strider_password:
+strider_password_hash:
+
+#proxmox
+strider_api_token_id:
+strider_api_token:
+proxmox_exporter_token:

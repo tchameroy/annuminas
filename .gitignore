@@ -1,6 +1,12 @@
-# Credentials
+# Ansible Credentials
 ansible/inventory/group_vars/all/creds.yml
 ansible/vault.txt
+
+# Secrets
+.sops.yaml
+secrets/*
+!secrets/*.example.yaml
+!secrets/README.md
 
 # Terraform
 **/.terraform/
