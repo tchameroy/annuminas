@@ -11,5 +11,10 @@ terraform {
       source  = "hashicorp/helm"
       version = "~> 3.0"
     }
+
+    sops = {
+      source  = "carlpett/sops"
+      version = "~> 1.4"
+    }
   }
 }
