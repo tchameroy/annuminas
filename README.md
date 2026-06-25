@@ -118,6 +118,7 @@ The project uses Tolkien-inspired names for major components.
 | Repository | **Annuminas** | The ancient capital of Arnor, representing the foundation of the environment. |
 | Kubernetes Cluster | **Palantir** | The seeing-stones that provided visibility across great distances, representing the central platform and observability core. |
 | Grafana Deployment | **Beacons** | Inspired by the Beacons of Gondor, responsible for communicating and visualizing information. |
+| Household Display | **Henneth** | Sindarin for "window." The presentation layer of Annuminas, providing a window into the state of the homestead. The name also serves as a play on words to one of the project's original motivations of monitoring the chickens. |
 
 ## Security
 
