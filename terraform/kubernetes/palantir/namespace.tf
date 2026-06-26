@@ -1,5 +1,5 @@
 resource "kubernetes_namespace" "palantir" {
   metadata {
-    name = "palantir"
+    name = local.cluster_name
   }
 }

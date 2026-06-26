@@ -2,9 +2,9 @@ resource "helm_release" "kube_prometheus_stack" {
   name       = "kube-prometheus-stack"
   repository = "https://prometheus-community.github.io/helm-charts"
   chart      = "kube-prometheus-stack"
-  version    = local.kube_prometheus_stack.chart_version
+  version    = local.chart_version
 
-  namespace        = local.cluster_name
+  namespace        = var.namespace
   create_namespace = true
 
   values = [
@@ -15,7 +15,7 @@ resource "helm_release" "kube_prometheus_stack" {
 
       prometheus = {
         prometheusSpec = {
-          retention = local.kube_prometheus_stack.retention
+          retention = local.retention
 
           storageSpec = {
             volumeClaimTemplate = {
@@ -24,7 +24,7 @@ resource "helm_release" "kube_prometheus_stack" {
 
                 resources = {
                   requests = {
-                    storage = local.kube_prometheus_stack.storage_size
+                    storage = local.storage_size
                   }
                 }
               }
