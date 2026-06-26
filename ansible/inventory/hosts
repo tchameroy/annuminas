@@ -1,24 +1,24 @@
 [all]
-palantir01 ansible_host=192.168.0.93
+palantir ansible_host=192.168.0.120
 moria ansible_host=192.168.0.49
 
 [baremetal]
 moria
 
 [grafana]
-palantir01
+palantir
 
 [kubernetes]
-palantir01
+palantir
 
 [kubernetes_control_plane]
-palantir01 cluster_name=palantir
+palantir cluster_name=palantir
 
 [proxmox]
 moria
 
 [ubuntu]
-palantir01
+palantir
 
 [vms]
-palantir01
+palantir

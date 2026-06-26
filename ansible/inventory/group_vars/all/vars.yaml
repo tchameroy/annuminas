@@ -1,3 +1,4 @@
 ---
 ansible_become_pass: "{{ strider_password }}"
 strider_user: strider
+proxmox_host: "{{ hostvars[groups['proxmox'][0]].ansible_host }}"

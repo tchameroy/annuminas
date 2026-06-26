@@ -1,21 +1,22 @@
 ---
-#Setting target host
-- name: Select target node
-  ansible.builtin.pause:
-    prompt: "Which proxmox node to provision instance on? (1,2,3) [1]"
-  register: result_node
-  until: result_node.user_input in ["1","2","3",""]
-  retries: 3
-  delay: 1
+# Commenting out until another proxmox host is added to the cluster
+# #Setting target host
+# - name: Select target node
+#   ansible.builtin.pause:
+#     prompt: "Which proxmox node to provision instance on? (1,2,3) [1]"
+#   register: result_node
+#   until: result_node.user_input in ["1","2","3",""]
+#   retries: 3
+#   delay: 1
 
-- name: If no user input, set default value
-  ansible.builtin.debug:
-    msg: "{{ result_node.user_input if result_node.user_input else default_target_host}}"
-  register: result_node
+# - name: If no user input, set default value
+#   ansible.builtin.debug:
+#     msg: "{{ result_node.user_input if result_node.user_input else default_target_host}}"
+#   register: result_node
 
-- name: Set target node variable
-  ansible.builtin.set_fact:
-    node: "{{ result_node.msg }}"
+# - name: Set target node variable
+#   ansible.builtin.set_fact:
+#     node: "{{ result_node.msg }}"
 
 # Setting instance name
 - name: Set instance name
@@ -33,64 +34,73 @@
 # Setting instance memory
 - name: Set instance memory
   ansible.builtin.pause:
-    prompt: "How much memory? (MB) [{{ default_memory }}]"
+    prompt: "How much memory? (GiB) [{{ default_memory }}]"
   register: result_memory
   retries: 3
   delay: 1
 
-- name: If no user input, set default value
-  ansible.builtin.debug:
-    msg: "{{ result_memory.user_input if result_memory.user_input else default_memory}}"
-  register: result_memory
-
-- name: Set target memory variable
+- name: Set memory in GiB
   ansible.builtin.set_fact:
-    memory: "{{ result_memory.msg }}"
+    memory_gib: "{{ result_memory.user_input | default(default_memory, true) | int }}"
+
+- name: Convert memory to MiB
+  ansible.builtin.set_fact:
+    memory: "{{ memory_gib * 1024 }}"
 
 # Setting instance disk
 - name: Set instance disk
   ansible.builtin.pause:
-    prompt: "How much disk? (GiB) [{{ default_disk_size }}]"
+    prompt: "How much disk? (GB) [{{ default_disk_size }}]"
   register: result_disk
   retries: 3
   delay: 1
-
-- name: If no user input, set default value
-  ansible.builtin.debug:
-    msg: "{{ result_disk.user_input if result_disk.user_input else default_disk_size}}"
-  register: result_disk
 
 - name: Set target disk variable
   ansible.builtin.set_fact:
-    disk: "{{ result_disk.msg }}"
+    disk: "{{ result_disk.user_input | default(default_disk_size, true) | int }}"
 
-# Setting instance cpu cores
-- name: Set instance cpu
+- name: Set instance CPU
   ansible.builtin.pause:
-    prompt: "How many cpu cores? [{{ default_cpu_cores }}]"
+    prompt: "How many CPU cores? [{{ default_cpu_cores }}]"
   register: result_cpu
   retries: 3
   delay: 1
 
-- name: If no user input, set default value
-  ansible.builtin.debug:
-    msg: "{{ result_cpu.user_input if result_cpu.user_input else default_cpu_cores}}"
-  register: result_cpu
-
-- name: Set target cpu variable
+- name: Set target CPU variable
   ansible.builtin.set_fact:
-    cpu: "{{ result_cpu.msg }}"
+    cpu: "{{ result_cpu.user_input | default(default_cpu_cores, true) | int }}"
+
+# Setting storage target
+- name: Select storage target
+  ansible.builtin.pause:
+    prompt: "Which storage to use? ([p]rimary,[s]cratch) [p]"
+  register: result_storage
+  until: result_storage.user_input in ["p", "s", ""]
+  retries: 3
+  delay: 1
+
+- name: Set storage target variable
+  ansible.builtin.set_fact:
+    storage_target: >-
+      {{
+        {
+          "p": "primary",
+          "s": "scratch",
+          "": "primary"
+        }[result_storage.user_input]
+      }}
 
 # Check all user defined parameters
 - name: Instance parameter overview
   ansible.builtin.pause:
     prompt: " \n
     ----------------- \n
-    Target Node:     pve0{{ result_node }} \n
+    Target Node:     moria \n
     Instance Name:   {{ instance_name }} \n
-    Memory:          {{ memory }} MB \n
-    Disk Space:      {{ disk }} GiB \n
+    Memory:          {{ memory_gib }} GiB \n
+    Disk Space:      {{ disk }} GB \n
     CPU Cores:       {{ cpu }} \n
+    Storage:         {{ storage_target }} \n
     ----------------- \n
     \n
     Are the above parameters correct? (y,n)"
@@ -134,7 +144,7 @@
     api_user: "{{ proxmox_user }}"
     api_token_id: "{{ strider_api_token_id }}"
     api_token_secret: "{{ strider_api_token }}"
-    api_host: "{{ inventory_hostname }}"
+    api_host: "{{ proxmox_host }}"
     name: "{{ instance_name }}"
     cores: "{{ cpu }}"
     memory: "{{ memory }}"
@@ -144,11 +154,12 @@
       net0: 'virtio,bridge=vmbr0'
     scsihw: virtio-scsi-pci
     scsi:
-      scsi0: nvme-zpool:{{ disk }}
-    node: pve01
+      scsi0: "{{ storage_target }}-zfs:{{ disk }}"
+    node: moria
     ide:
       ide2: "local:iso/ubuntu-24.04.4-live-server-amd64.iso,media=cdrom"
       ide3: "local:iso/{{ instance_name }}-seed.iso,media=cdrom"
+  delegate_to: localhost
 
 - name: Wait for VM to finish provisioning
   shell: qm list | awk '{print $2}' | grep -x "{{ instance_name }}"
@@ -163,7 +174,8 @@
     api_user: "{{ proxmox_user }}"
     api_token_id: "{{ strider_api_token_id }}"
     api_token_secret: "{{ strider_api_token }}"
-    api_host: "{{ inventory_hostname }}"
-    node: pve01
+    api_host: "{{ proxmox_host }}"
+    node: moria
     name: "{{ instance_name }}"
     state: started
+  delegate_to: localhost

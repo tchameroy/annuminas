@@ -5,8 +5,8 @@ default_target_host: 1
 # disk size in GiB
 default_disk_size: 32
 
-# memory size in MB
-default_memory: 2048
+# memory size in GiB
+default_memory: 2
 
 # number of cores
 default_cpu_cores: 1
