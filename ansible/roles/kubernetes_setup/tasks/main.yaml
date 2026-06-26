@@ -70,6 +70,11 @@
     replace: 'SystemdCgroup = true'
   notify: Restart containerd
 
+- name: Restart containerd after cgroup config
+  ansible.builtin.service:
+    name: containerd
+    state: restarted
+
 - name: Enable and start containerd
   ansible.builtin.service:
     name: containerd
@@ -175,3 +180,38 @@
   register: control_plane_taint
   failed_when: false
   changed_when: "'untainted' in control_plane_taint.stdout"
+
+- name: Create local kubeconfig clusters directory
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.kube/clusters"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Fetch kubeconfig to local machine
+  ansible.builtin.fetch:
+    src: "/home/{{ strider_user }}/.kube/config"
+    dest: "{{ lookup('env', 'HOME') }}/.kube/clusters/{{ cluster_name }}.yaml"
+    flat: true
+
+- name: Update local kubeconfig API server address
+  ansible.builtin.replace:
+    path: "{{ lookup('env', 'HOME') }}/.kube/clusters/{{ cluster_name }}.yaml"
+    regexp: 'server: https://.*:6443'
+    replace: "server: https://{{ ansible_host }}:6443"
+  delegate_to: localhost
+  become: false
+
+- name: Rename local kubeconfig context
+  ansible.builtin.command: >
+    kubectl
+    --kubeconfig {{ lookup('env', 'HOME') }}/.kube/clusters/{{ cluster_name }}.yaml
+    config rename-context
+    kubernetes-admin@kubernetes
+    {{ cluster_name }}
+  delegate_to: localhost
+  become: false
+  register: rename_context
+  failed_when: false
+  changed_when: rename_context.rc == 0
