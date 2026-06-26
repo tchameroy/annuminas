@@ -1,7 +1,0 @@
-packages:
-    - lvm2
-    - git
-    - vim
-    - ntp
-    - python3
-    - jq

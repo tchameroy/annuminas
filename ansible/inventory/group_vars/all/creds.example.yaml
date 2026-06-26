@@ -4,6 +4,7 @@ strider_password:
 strider_password_hash:
 
 #proxmox
+proxmox_root_password:
 strider_api_token_id:
 strider_api_token:
 proxmox_exporter_token:

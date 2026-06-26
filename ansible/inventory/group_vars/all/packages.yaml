@@ -1,0 +1,7 @@
+packages:
+    - git
+    - htop
+    - jq
+    - lvm2
+    - python3
+    - vim

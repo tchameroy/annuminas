@@ -1,0 +1,9 @@
+---
+- hosts: proxmox
+  gather_facts: true
+  become: true
+  remote_user: root
+  vars:
+    ansible_password: "{{ proxmox_root_password }}"
+  roles:
+    - proxmox_build

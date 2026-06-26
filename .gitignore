@@ -1,5 +1,5 @@
 # Ansible Credentials
-ansible/inventory/group_vars/all/creds.yml
+ansible/inventory/group_vars/all/creds.yaml
 ansible/vault.txt
 
 # Secrets

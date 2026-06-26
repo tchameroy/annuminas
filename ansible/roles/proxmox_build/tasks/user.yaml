@@ -1,0 +1,48 @@
+- name: Create strider linux user
+  ansible.builtin.user:
+    name: "{{ strider_user }}"
+    shell: /bin/bash
+    groups: sudo
+    append: true
+    create_home: true
+    password: "{{ strider_password_hash }}"
+
+- name: Create strider SSH directory
+  ansible.builtin.file:
+    path: "/home/{{ strider_user }}/.ssh"
+    state: directory
+    owner: "{{ strider_user }}"
+    group: "{{ strider_user }}"
+    mode: "0700"
+
+- name: Add strider SSH key
+  ansible.builtin.authorized_key:
+    user: "{{ strider_user }}"
+    key: "{{ strider_ssh_key }}"
+    state: present
+
+- name: Verify strider authorized_keys exists
+  ansible.builtin.stat:
+    path: "/home/{{ strider_user }}/.ssh/authorized_keys"
+  register: strider_authorized_keys
+
+- name: Fail if strider authorized_keys is missing or empty
+  ansible.builtin.fail:
+    msg: "Refusing to continue because strider authorized_keys is missing or empty."
+  when: not strider_authorized_keys.stat.exists or strider_authorized_keys.stat.size == 0
+
+- name: Create strider Proxmox API user
+  community.proxmox.proxmox_user:
+    api_host: "{{ proxmox_host }}"
+    api_user: root@pam
+    api_password: "{{ proxmox_root_password }}"
+    validate_certs: false
+    userid: "{{ strider_user }}@pve"
+    state: present
+  delegate_to: localhost
+  become: false
+
+- name: Grant Administrator role to strider Proxmox user
+  ansible.builtin.command: "pveum acl modify / -user {{ strider_user }}@pve -role Administrator"
+  register: strider_acl
+  changed_when: strider_acl.rc == 0

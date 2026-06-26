@@ -1,0 +1,6 @@
+---
+- name: Run Proxmox bootstrap tasks
+  ansible.builtin.import_tasks: bootstrap.yaml
+
+- name: Configure Proxmox users
+  ansible.builtin.import_tasks: user.yaml

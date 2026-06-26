@@ -1,0 +1,24 @@
+---
+- name: Disable Proxmox enterprise repositories
+  ansible.builtin.command: "mv {{ item }} {{ item }}.disabled"
+  args:
+    removes: "{{ item }}"
+    creates: "{{ item }}.disabled"
+  loop:
+    - /etc/apt/sources.list.d/pve-enterprise.sources
+    - /etc/apt/sources.list.d/ceph.sources
+
+- name: Add Proxmox no-subscription repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/pve-no-subscription.list
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      deb http://download.proxmox.com/debian/pve trixie pve-no-subscription
+
+- name: Install sudo
+  ansible.builtin.apt:
+    name: sudo
+    state: present
+    update_cache: true
