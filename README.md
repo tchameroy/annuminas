@@ -116,11 +116,11 @@ The project uses Tolkien-inspired names for major components.
 | Component | Name | Reference |
 |------------|------|------------|
 | Repository | **Annuminas** | The ancient capital of Arnor, representing the foundation of the environment. |
-| Proxmox Host | Moria | The great underground kingdom of the Dwarves. Serves as the physical virtualization host that provides the compute and storage foundation for the Annuminas platform. |
+| Proxmox Host | **Moria** | The great underground kingdom of the Dwarves. Serves as the physical virtualization host that provides the compute and storage foundation for the Annuminas platform. |
 | Kubernetes Cluster | **Palantir** | The seeing-stones that provided visibility across great distances, representing the central platform and observability core. |
 | Grafana Deployment | **Beacons** | Inspired by the Beacons of Gondor, responsible for communicating and visualizing information. |
 | Household Display | **Henneth** | Sindarin for "window." The presentation layer of Annuminas, providing a window into the state of the homestead. The name also serves as a play on words to one of the project's original motivations of monitoring the chickens. |
-| DNS Domain | Ennor | Sindarin for "Middle-earth." Used as the local DNS namespace provided by the UDM Pro, representing the environment in which the Annuminas infrastructure operates. |
+| DNS Domain | **Ennor** | Sindarin for "Middle-earth." Used as the local DNS namespace provided by the UDM Pro, representing the environment in which the Annuminas infrastructure operates. |
 
 ## Security
 
