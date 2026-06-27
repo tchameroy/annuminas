@@ -2,6 +2,5 @@
 - name: Setup proxmox exporter
   hosts: proxmox
   become: false
-  delegate_to: localhost
   roles:
     - proxmox_exporter

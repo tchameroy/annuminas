@@ -1,7 +1,7 @@
 resource "kubernetes_secret" "proxmox_exporter_config" {
   metadata {
     name      = "proxmox-exporter-config"
-    namespace = "palantir"
+    namespace = var.namespace
   }
 
   data = {
@@ -9,7 +9,7 @@ resource "kubernetes_secret" "proxmox_exporter_config" {
       default = {
         user        = "prometheus@pve"
         token_name  = "pve-exporter"
-        token_value = data.sops_file.proxmox_exporter.data["token_value"]
+        token_value = var.token_value
         verify_ssl  = false
       }
     })
@@ -21,7 +21,7 @@ resource "kubernetes_secret" "proxmox_exporter_config" {
 resource "kubernetes_deployment" "proxmox_exporter" {
   metadata {
     name      = "proxmox-exporter"
-    namespace = "palantir"
+    namespace = var.namespace
 
     labels = {
       app = "proxmox-exporter"
@@ -77,7 +77,7 @@ resource "kubernetes_deployment" "proxmox_exporter" {
 resource "kubernetes_service" "proxmox_exporter" {
   metadata {
     name      = "proxmox-exporter"
-    namespace = "palantir"
+    namespace = var.namespace
 
     labels = {
       app = "proxmox-exporter"
@@ -104,7 +104,7 @@ resource "kubernetes_manifest" "proxmox_exporter_servicemonitor" {
 
     metadata = {
       name      = "proxmox-exporter"
-      namespace = "palantir"
+      namespace = var.namespace
 
       labels = {
         release = "kube-prometheus-stack"

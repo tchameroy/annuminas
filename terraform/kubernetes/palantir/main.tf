@@ -10,3 +10,15 @@ module "kube_prometheus_stack" {
 
   namespace = kubernetes_namespace.palantir.metadata[0].name
 }
+
+module "proxmox_exporter" {
+  source = "./modules/proxmox-exporter"
+
+  namespace    = kubernetes_namespace.palantir.metadata[0].name
+  proxmox_host = var.proxmox_host
+  token_value  = data.sops_file.proxmox_exporter.data["token_value"]
+
+  depends_on = [
+    module.kube_prometheus_stack
+  ]
+}

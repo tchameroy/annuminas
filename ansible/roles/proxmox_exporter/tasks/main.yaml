@@ -7,6 +7,7 @@
     api_token_secret: "{{ strider_api_token }}"
     userid: "{{ proxmox_exporter_user }}@{{ proxmox_exporter_realm }}"
     state: present
+  delegate_to: localhost
 
 
 - name: Grant PVEAuditor role to exporter user
@@ -24,3 +25,4 @@
       propagate: 1
   register: proxmox_exporter_acl
   changed_when: proxmox_exporter_acl.status == 200
+  delegate_to: localhost
