@@ -1,21 +1,22 @@
 # Secrets
 
-This directory contains secrets used by Citadel. Actual secret files are intentionally excluded from Git and should never be committed.
+This directory contains secrets used by Annuminas. Actual secret files are intentionally excluded from Git and should never be committed.
 
 ## Layout
 
 ```text
 secrets/
 ├── README.md
+├── .sops.example.yaml
 ├── proxmox-exporter.example.yaml
-├── grafana-admin.example.yaml
+├── grafana.example.yaml
 └── smtp.example.yaml
 ```
 
 Copy the example files and populate them with your own values:
 
 ```bash
-cp proxmox-exporter.example.yaml proxmox-exporter.yaml
+cp grafana.example.yaml grafana.yaml
 ```
 
 ## Installing SOPS
@@ -69,13 +70,13 @@ Replace the public key in `.sops.yaml` with the one generated above.
 Create or edit a plaintext file:
 
 ```yaml
-proxmox_exporter_token: my-secret-token
+admin_password: my-secret-password
 ```
 
 Encrypt it in place:
 
 ```bash
-sops -e -i proxmox-exporter.yaml
+sops -e -i grafana.yaml
 ```
 
 The file will remain YAML, but secret values will be encrypted.
@@ -85,7 +86,7 @@ The file will remain YAML, but secret values will be encrypted.
 Open a file for editing:
 
 ```bash
-sops proxmox-exporter.yaml
+sops grafana.yaml
 ```
 
 SOPS decrypts the file into your editor and automatically re-encrypts it when you save and exit.
@@ -93,22 +94,24 @@ SOPS decrypts the file into your editor and automatically re-encrypts it when yo
 ## Viewing a Decrypted File
 
 ```bash
-sops -d proxmox-exporter.yaml
+sops -d grafana.yaml
 ```
 
 ## Git
 
-Only `.example.yaml` files are tracked by Git.
+Example files are tracked by Git to document the expected file structure.
 
-Actual secret files are ignored:
+Actual secret files are intentionally excluded from version control, even when encrypted:
 
 ```text
+grafana.yaml
 proxmox-exporter.yaml
-grafana-admin.yaml
 smtp.yaml
 ```
 
-Never commit unencrypted secrets.
+This repository intentionally does not store secrets in Git. Secret files should exist only on trusted development machines.
+
+Never commit plaintext or encrypted secrets.
 
 ## Backup
 
@@ -118,4 +121,4 @@ Back up:
 ~/.config/sops/age/keys.txt
 ```
 
-to a secure location. This private key is required to decrypt all Citadel secrets.
+to a secure location. This private key is required to decrypt all Annuminas secrets.
