@@ -5,5 +5,5 @@ locals {
 variable "proxmox_host" {
   type        = string
   description = "Proxmox API host or IP used by the Proxmox exporter."
-  default     = "192.168.0.30"
+  default     = "192.168.0.49"
 }
