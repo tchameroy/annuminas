@@ -1,8 +1,8 @@
 import asyncio
+import logging
 import os
 import re
 import time
-import logging
 
 from aioambient import API
 from prometheus_client import Counter, Gauge, start_http_server
@@ -86,11 +86,34 @@ last_successful_scrape = Gauge(
 
 
 def sensor_label_from_suffix(suffix: str) -> str:
-    return "indoor" if suffix == "in" else suffix
+    if suffix == "in":
+        default_label = "indoor"
+        env_var = "AMBIENT_SENSOR_IN_NAME"
+    else:
+        default_label = suffix
+        env_var = f"AMBIENT_SENSOR_{suffix}_NAME"
+
+    return os.getenv(env_var, default_label)
+
+
+def outdoor_sensor_label() -> str:
+    return os.getenv("AMBIENT_SENSOR_OUTDOOR_NAME", "outdoor")
 
 
 def update_metrics(device: dict) -> None:
     data = device.get("lastData", {})
+
+    if "tempf" in data:
+        temperature_f.labels(sensor=outdoor_sensor_label()).set(data["tempf"])
+
+    if "humidity" in data:
+        humidity_percent.labels(sensor=outdoor_sensor_label()).set(data["humidity"])
+
+    if "feelsLike" in data:
+        feels_like_f.labels(sensor=outdoor_sensor_label()).set(data["feelsLike"])
+
+    if "dewPoint" in data:
+        dew_point_f.labels(sensor=outdoor_sensor_label()).set(data["dewPoint"])
 
     for key, value in data.items():
         temp_match = re.fullmatch(r"temp(\d+|in)f", key)
@@ -144,6 +167,16 @@ def update_metrics(device: dict) -> None:
         wind_direction_degrees.set(data["winddir"])
 
 
+def log_sensor_aliases() -> None:
+    logger.info("Sensor alias defaults and overrides:")
+    logger.info("  outdoor -> %s", outdoor_sensor_label())
+    logger.info("  in -> %s", sensor_label_from_suffix("in"))
+
+    for sensor_number in range(1, 9):
+        sensor_id = str(sensor_number)
+        logger.info("  %s -> %s", sensor_id, sensor_label_from_suffix(sensor_id))
+
+
 async def poll_forever() -> None:
     api = API(
         os.environ["AMBIENT_APPLICATION_KEY"],
@@ -180,6 +213,7 @@ def main() -> None:
     logger.info("Starting Ambient Weather exporter")
     logger.info("Metrics server listening on port %d", METRICS_PORT)
     logger.info("Polling Ambient Weather API every %d seconds", POLL_INTERVAL_SECONDS)
+    log_sensor_aliases()
 
     start_http_server(METRICS_PORT)
     asyncio.run(poll_forever())

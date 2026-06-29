@@ -30,7 +30,9 @@ module "ambient_weather_exporter" {
   ambient_application_key = data.sops_file.ambient_weather_exporter.data["application_key"]
   ambient_api_key         = data.sops_file.ambient_weather_exporter.data["api_key"]
 
-  depends_on = [
-    module.kube_prometheus_stack
-  ]
+  sensor_outdoor_name = "outdoor"
+  sensor_in_name      = "indoor"
+  sensor_1_name       = "chicken_coop"
+  sensor_3_name       = "shop"
+  sensor_4_name       = "chicken_run"
 }

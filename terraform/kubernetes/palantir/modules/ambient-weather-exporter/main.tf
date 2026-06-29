@@ -57,6 +57,55 @@ resource "kubernetes_deployment" "ambient_weather_exporter" {
             name  = "METRICS_PORT"
             value = "8000"
           }
+          env {
+            name  = "AMBIENT_SENSOR_OUTDOOR_NAME"
+            value = var.sensor_outdoor_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_IN_NAME"
+            value = var.sensor_in_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_1_NAME"
+            value = var.sensor_1_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_2_NAME"
+            value = var.sensor_2_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_3_NAME"
+            value = var.sensor_3_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_4_NAME"
+            value = var.sensor_4_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_5_NAME"
+            value = var.sensor_5_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_6_NAME"
+            value = var.sensor_6_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_7_NAME"
+            value = var.sensor_7_name
+          }
+
+          env {
+            name  = "AMBIENT_SENSOR_8_NAME"
+            value = var.sensor_8_name
+          }
 
           env_from {
             secret_ref {
