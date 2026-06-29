@@ -30,7 +30,6 @@ service/
 ├── src/
 ├── Dockerfile
 ├── requirements.txt
-├── README.md
 └── .dockerignore
 
 ---
@@ -140,7 +139,7 @@ Provide sensible defaults where appropriate.
 
 ## Documentation
 
-Each service should contain its own README explaining:
+Each service should contain its own README under the docs/ folder explaining:
 
 - Purpose
 - Environment variables
