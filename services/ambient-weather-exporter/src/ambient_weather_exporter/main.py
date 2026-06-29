@@ -84,6 +84,27 @@ last_successful_scrape = Gauge(
     "Unix timestamp of the last successful Ambient Weather API scrape",
 )
 
+lightning_strikes = Gauge(
+    "ambient_weather_lightning_strikes",
+    "Ambient Weather lightning strike count",
+    ["period"],
+)
+
+lightning_distance_miles = Gauge(
+    "ambient_weather_lightning_distance_miles",
+    "Distance to last detected lightning strike in miles",
+)
+
+lightning_last_strike_timestamp_seconds = Gauge(
+    "ambient_weather_lightning_last_strike_timestamp_seconds",
+    "Unix timestamp of the last detected lightning strike",
+)
+
+lightning_battery = Gauge(
+    "ambient_weather_lightning_battery",
+    "Ambient Weather reported lightning sensor battery status",
+)
+
 
 def sensor_label_from_suffix(suffix: str) -> str:
     if suffix == "in":
@@ -102,6 +123,10 @@ def outdoor_sensor_label() -> str:
 
 def update_metrics(device: dict) -> None:
     data = device.get("lastData", {})
+    # logger.info("Ambient Weather API response:")
+
+    # for key in sorted(data.keys()):
+    #     logger.info("  %-24s %s", key, data[key])
 
     if "tempf" in data:
         temperature_f.labels(sensor=outdoor_sensor_label()).set(data["tempf"])
@@ -165,6 +190,21 @@ def update_metrics(device: dict) -> None:
 
     if "winddir" in data:
         wind_direction_degrees.set(data["winddir"])
+    
+    if "lightning_hour" in data:
+        lightning_strikes.labels(period="hourly").set(data["lightning_hour"])
+
+    if "lightning_day" in data:
+        lightning_strikes.labels(period="daily").set(data["lightning_day"])
+
+    if "lightning_distance" in data:
+        lightning_distance_miles.set(data["lightning_distance"])
+
+    if "lightning_time" in data:
+        lightning_last_strike_timestamp_seconds.set(data["lightning_time"] / 1000)
+
+    if "batt_lightning" in data:
+        lightning_battery.set(data["batt_lightning"])
 
 
 def log_sensor_aliases() -> None:

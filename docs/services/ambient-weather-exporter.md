@@ -296,3 +296,93 @@ Potential future improvements include:
 
 * Configurable sensor aliases.
 * Additional environmental sensors as they are added to the weather station.
+
+# Developer Notes
+
+`main.py` contains a commented-out debug logging block within `update_metrics()` that logs every field returned by the Ambient Weather API along with its current value. This is intended as a development tool for discovering new API fields and implementing support for additional Prometheus metrics.
+
+To inspect the raw API response:
+
+1. Uncomment the debug logging block in `update_metrics()`.
+2. Run the exporter locally:
+
+   ```bash
+   cd ~/gits/annuminas/services/ambient-weather-exporter
+
+   source .venv/bin/activate
+
+   PYTHONPATH=src python -m ambient_weather_exporter.main
+   ```
+
+3. Observe the log output after a successful scrape. Each field returned by the Ambient Weather API will be logged along with its current value.
+4. When finished, re-comment the debug logging block before committing changes.
+
+This process is useful for discovering newly available Ambient Weather metrics, validating sensor data, and implementing support for additional Prometheus metrics.
+
+# Available Metrics
+
+The following fields were observed from the Ambient Weather API during development. These are the raw API field names and example values. Not all fields are currently exported as Prometheus metrics.
+
+### Station Information
+
+| Field | Example Value |
+|-------|---------------|
+| date | 2026-06-29T18:10:00.000Z |
+| dateutc | 1782756600000 |
+| tz | redacted |
+
+### Outdoor|Indoor|Remote sensors
+
+| Field | Example Value |
+|-------|---------------|
+| tempf | 79.7 |
+| humidity | 24 |
+| feelsLike | 78.5 |
+| dewPoint | 39.7 |
+
+### Wind
+
+| Field | Example Value |
+|-------|---------------|
+| windspeedmph | 4 |
+| windspdmph_avg10m | 6.3 |
+| windgustmph | 10.1 |
+| winddir | 25 |
+| winddir_avg10m | 11 |
+| maxdailygust | 26.8 |
+
+### Rain
+
+| Field | Example Value |
+|-------|---------------|
+| hourlyrainin | 0 |
+| dailyrainin | 0 |
+| weeklyrainin | 0 |
+| monthlyrainin | 0.66 |
+| yearlyrainin | 3.44 |
+| eventrainin | 0 |
+| lastRain | 2026-06-26T04:01:00.000Z |
+
+### Lightning
+
+| Field | Example Value |
+|-------|---------------|
+| batt_lightning | 0 |
+| lightning_day | 14 |
+| lightning_hour | 14 |
+| lightning_distance | 0.62 |
+| lightning_time | 1782755300000 |
+
+### Solar
+
+| Field | Example Value |
+|-------|---------------|
+| solarradiation | 983.9 |
+| uv | 9 |
+
+### Barometer
+
+| Field | Example Value |
+|-------|---------------|
+| baromabsin | 24.753 |
+| baromrelin | 24.753 |

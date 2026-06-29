@@ -4,7 +4,7 @@ variable "namespace" {
 
 variable "image" {
   type    = string
-  default = "ghcr.io/tchameroy/ambient-weather-exporter:v0.1.1"
+  default = "ghcr.io/tchameroy/ambient-weather-exporter:v0.1.2"
 }
 
 variable "ambient_application_key" {
