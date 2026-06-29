@@ -16,3 +16,8 @@ crash.log
 
 # Local kubeconfigs
 .kube/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
