@@ -22,3 +22,15 @@ module "proxmox_exporter" {
     module.kube_prometheus_stack
   ]
 }
+
+module "ambient_weather_exporter" {
+  source = "./modules/ambient-weather-exporter"
+
+  namespace               = kubernetes_namespace.palantir.metadata[0].name
+  ambient_application_key = data.sops_file.ambient_weather_exporter.data["application_key"]
+  ambient_api_key         = data.sops_file.ambient_weather_exporter.data["api_key"]
+
+  depends_on = [
+    module.kube_prometheus_stack
+  ]
+}

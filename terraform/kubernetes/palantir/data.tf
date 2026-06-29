@@ -5,3 +5,7 @@ data "sops_file" "proxmox_exporter" {
 data "sops_file" "grafana" {
   source_file = "${path.module}/../../../secrets/grafana.yaml"
 }
+
+data "sops_file" "ambient_weather_exporter" {
+  source_file = "${path.module}/../../../secrets/ambient-weather-exporter.yaml"
+}
