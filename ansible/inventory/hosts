@@ -1,8 +1,10 @@
 [all]
-palantir ansible_host=192.168.0.120
+henneth ansible_host=192.168.0.31
 moria ansible_host=192.168.0.49
+palantir ansible_host=192.168.0.120
 
 [baremetal]
+henneth
 moria
 
 [grafana]
@@ -18,6 +20,7 @@ palantir cluster_name=palantir
 moria
 
 [ubuntu]
+henneth
 palantir
 
 [vms]
