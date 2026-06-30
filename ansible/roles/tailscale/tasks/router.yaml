@@ -1,0 +1,18 @@
+---
+- name: Enable IPv4 forwarding for Tailscale subnet routing
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    state: present
+    reload: true
+  when: tailscale_enable_ip_forwarding
+  become: true
+
+- name: Enable IPv6 forwarding for Tailscale subnet routing
+  ansible.posix.sysctl:
+    name: net.ipv6.conf.all.forwarding
+    value: "1"
+    state: present
+    reload: true
+  when: tailscale_enable_ip_forwarding
+  become: true

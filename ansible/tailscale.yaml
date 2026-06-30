@@ -1,0 +1,7 @@
+---
+- name: Setup Tailscale
+  hosts: tailscale
+  become: true
+
+  roles:
+    - tailscale

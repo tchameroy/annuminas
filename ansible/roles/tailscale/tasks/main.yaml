@@ -1,0 +1,9 @@
+---
+- name: Install Tailscale
+  ansible.builtin.import_tasks: install.yaml
+
+- name: Configure subnet router settings
+  ansible.builtin.import_tasks: router.yaml
+
+- name: Configure Tailscale
+  ansible.builtin.import_tasks: configure.yaml

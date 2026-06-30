@@ -8,3 +8,7 @@ proxmox_root_password:
 strider_api_token_id:
 strider_api_token:
 proxmox_exporter_token:
+
+#tailscale
+tailscale_auth_key:
+tailscale_api_token:

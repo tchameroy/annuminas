@@ -19,6 +19,11 @@ palantir cluster_name=palantir
 [proxmox]
 moria
 
+[tailscale]
+henneth
+moria
+palantir
+
 [ubuntu]
 henneth
 palantir
