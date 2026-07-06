@@ -10,6 +10,8 @@ Unlike Palantir, which is responsible for collecting, storing, and serving obser
 
 The design goal is for Henneth to behave like an appliance rather than a traditional desktop computer.
 
+The operating system and desktop environment exist only to support presentation and remote administration. User interaction should occur through the dashboard itself rather than the underlying desktop whenever possible.
+
 ## Naming
 
 **Henneth** is Sindarin for "window."
@@ -37,14 +39,14 @@ As an added bonus, the name also serves as a subtle nod to one of the primary mo
 
 ## Display
 
-| Component    | Details                        |
-| ------------ | ------------------------------ |
-| Model        | Samsung ViewFinity S5          |
-| Size         | 34" Ultrawide                  |
-| Resolution   | 3440 x 1440                    |
-| Refresh Rate | 100 Hz                         |
-| Mounting     | Portrait orientation (planned) |
-| Connection   | DisplayPort                    |
+| Component | Details |
+| ---------- | ------- |
+| Model | Samsung ViewFinity S5 |
+| Size | 34" Ultrawide |
+| Resolution | 3440 x 1440 |
+| Refresh Rate | 100 Hz |
+| Mounting | Portrait orientation (planned) |
+| Connection | DisplayPort |
 
 ### Rationale
 
@@ -56,15 +58,15 @@ This allows numerous dashboard sections to remain visible simultaneously without
 
 ## Compute
 
-| Component        | Details                      |
-| ---------------- | ---------------------------- |
-| Model            | HP EliteDesk 800 G4 Mini     |
-| CPU              | Intel Core i5-8500T          |
-| Cores            | 6                            |
-| Memory           | 16 GB DDR4                   |
-| Storage          | 256 GB NVMe SSD              |
-| Networking       | Integrated Wi-Fi + Bluetooth |
-| Operating System | Ubuntu 24.04 LTS (planned)   |
+| Component | Details |
+| --------- | ------- |
+| Model | HP EliteDesk 800 G4 Mini |
+| CPU | Intel Core i5-8500T |
+| Cores | 6 |
+| Memory | 16 GB DDR4 |
+| Storage | 256 GB NVMe SSD |
+| Networking | Integrated Wi-Fi + Bluetooth |
+| Operating System | Ubuntu Desktop 24.04 LTS |
 
 ### Rationale
 
@@ -109,6 +111,8 @@ Henneth is intended to be completely managed by Ansible.
 
 No manual configuration should exist outside of the operating system installation.
 
+Ansible is considered the source of truth for Henneth. Manual configuration should be treated as temporary until incorporated into the Henneth role.
+
 If Henneth fails, replacement hardware should be able to be rebuilt from scratch by executing the Henneth playbook.
 
 Future repository structure:
@@ -126,23 +130,47 @@ The Henneth role should own all configuration specific to the display.
 
 ---
 
+# Remote Management
+
+Henneth is designed to be fully manageable without physical interaction after initial provisioning.
+
+Primary management interfaces:
+
+* Tailscale
+* SSH
+* GNOME Remote Desktop (RDP)
+
+The system should never require a keyboard or mouse following operating system installation unless recovering from hardware failure or performing BIOS configuration.
+
+---
+
 # Desired Configuration
 
-The Ansible role should eventually configure:
+## Current
 
-* Hostname
-* User creation
-* SSH configuration
-* Wi-Fi
-* Automatic updates
+The Henneth role currently configures:
+
+* SSH
+* Tailscale
+* Automatic login
+* GNOME Remote Desktop
+* Screen lock disabled
+* Idle timeout disabled
+* Suspend disabled
+* Hibernate disabled
+* Hybrid sleep disabled
+
+## Future
+
+The Henneth role will eventually configure:
+
 * Chromium
 * Chromium kiosk mode
-* Automatic login
 * Portrait display rotation
-* Screen blanking configuration
 * Display power scheduling
 * AirPlay receiver
 * Browser watchdog
+* Automatic updates
 * System health monitoring
 * Logging
 
@@ -152,7 +180,7 @@ The Ansible role should eventually configure:
 
 ## Ubuntu
 
-Ubuntu LTS will serve as the operating system.
+Ubuntu Desktop LTS serves as the operating system.
 
 ---
 
@@ -216,18 +244,27 @@ Detailed engineering metrics remain available in Grafana but should not dominate
 
 Establish a reliable, appliance-like dashboard.
 
-### Features
+### Completed
 
-* Ubuntu
+* Ubuntu Desktop
 * SSH
+* Tailscale
 * Ansible provisioning
-* Chromium kiosk
+* GNOME Remote Desktop
 * Automatic login
+* Screen lock disabled
+* Idle timeout disabled
+* Suspend disabled
+* Hibernate disabled
+* Hybrid sleep disabled
+
+### Remaining
+
+* Chromium kiosk
 * Portrait orientation
 * Grafana dashboard
 * Automatic browser restart
-* Automatic updates
-* Display power schedule
+* Display power scheduling
 
 ---
 
@@ -239,7 +276,6 @@ Introduce household awareness.
 
 ### Features
 
-* AirPlay support
 * Camera snapshot integration
 * Weather radar
 * Ambient Weather integration
@@ -259,6 +295,7 @@ Context-aware presentation.
 
 * Doorbell takeover
 * Severe weather takeover
+* AirPlay support
 * Grafana alert overlays
 * Coop alerts
 * Presence-aware display
@@ -310,4 +347,5 @@ Potential future overlays:
 * Household focused
 * Highly observable
 * Easily reproducible
+* Remote-first administration
 * Extensible over time

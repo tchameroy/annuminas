@@ -1,0 +1,72 @@
+---
+- name: Enable GDM automatic login
+  ansible.builtin.ini_file:
+    path: /etc/gdm3/custom.conf
+    section: daemon
+    option: AutomaticLoginEnable
+    value: "true"
+    no_extra_spaces: true
+
+- name: Configure GDM automatic login user
+  ansible.builtin.ini_file:
+    path: /etc/gdm3/custom.conf
+    section: daemon
+    option: AutomaticLogin
+    value: "{{ henneth_user }}"
+    no_extra_spaces: true
+
+- name: Disable GNOME automatic screen lock
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    gsettings set org.gnome.desktop.screensaver lock-enabled false
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Disable GNOME lock delay
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    gsettings set org.gnome.desktop.screensaver lock-delay "uint32 0"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Disable GNOME idle timeout
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    gsettings set org.gnome.desktop.session idle-delay "uint32 0"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Disable GNOME idle suspend on AC power
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type "nothing"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Disable GNOME idle suspend on battery
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type "nothing"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Disable system sleep and hibernate targets
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    masked: true
+    enabled: false
+  loop:
+    - sleep.target
+    - suspend.target
+    - hibernate.target
+    - hybrid-sleep.target

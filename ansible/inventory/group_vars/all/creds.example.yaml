@@ -12,3 +12,6 @@ proxmox_exporter_token:
 #tailscale
 tailscale_auth_key:
 tailscale_api_token:
+
+#GNOME
+henneth_rdp_password:

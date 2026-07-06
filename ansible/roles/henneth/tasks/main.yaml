@@ -1,0 +1,4 @@
+- name: Set GNOME desktop settings
+  ansible.builtin.import_tasks: gnome_desktop.yaml
+- name: Setup GNOME Remote Desktop
+  ansible.builtin.import_tasks: gnome_remote_desktop.yaml

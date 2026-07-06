@@ -1,0 +1,106 @@
+---
+- name: Install GNOME Remote Desktop
+  ansible.builtin.apt:
+    name: gnome-remote-desktop
+    state: present
+    update_cache: true
+
+- name: Create GNOME Remote Desktop config directory
+  ansible.builtin.file:
+    path: "/home/{{ henneth_user }}/.config/gnome-remote-desktop"
+    state: directory
+    owner: "{{ henneth_user }}"
+    group: "{{ henneth_user }}"
+    mode: "0700"
+
+- name: Generate GNOME Remote Desktop TLS certificate
+  ansible.builtin.command:
+    cmd: >
+      openssl req -x509 -nodes -newkey rsa:2048
+      -keyout /home/{{ henneth_user }}/.config/gnome-remote-desktop/rdp.key
+      -out /home/{{ henneth_user }}/.config/gnome-remote-desktop/rdp.crt
+      -days 3650
+      -subj "/CN=henneth"
+    creates: "/home/{{ henneth_user }}/.config/gnome-remote-desktop/rdp.crt"
+
+- name: Set GNOME Remote Desktop TLS file permissions
+  ansible.builtin.file:
+    path: "/home/{{ henneth_user }}/.config/gnome-remote-desktop"
+    owner: "{{ henneth_user }}"
+    group: "{{ henneth_user }}"
+    mode: "0700"
+    recurse: true
+
+- name: Enable GNOME Remote Desktop user service
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.systemd:
+    name: gnome-remote-desktop.service
+    scope: user
+    enabled: true
+    state: started
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+
+- name: Configure GNOME Remote Desktop TLS certificate
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    grdctl rdp set-tls-cert /home/{{ henneth_user }}/.config/gnome-remote-desktop/rdp.crt
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Configure GNOME Remote Desktop TLS key
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    grdctl rdp set-tls-key /home/{{ henneth_user }}/.config/gnome-remote-desktop/rdp.key
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Enable GNOME Remote Desktop RDP
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    grdctl rdp enable
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Set GNOME Remote Desktop RDP credentials
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.command:
+    argv:
+      - timeout
+      - "10"
+      - grdctl
+      - rdp
+      - set-credentials
+      - "{{ henneth_rdp_user }}"
+      - "{{ henneth_rdp_password }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  no_log: true
+  changed_when: false
+
+- name: Enable GNOME Remote Desktop remote control
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.shell: |
+    grdctl rdp disable-view-only
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"
+  changed_when: false
+
+- name: Restart GNOME Remote Desktop user service
+  become: true
+  become_user: "{{ henneth_user }}"
+  ansible.builtin.systemd:
+    name: gnome-remote-desktop.service
+    scope: user
+    state: restarted
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ henneth_user_uid }}"

@@ -1,0 +1,6 @@
+---
+- name: Setup Henneth Services
+  hosts: henneth
+  become: true
+  roles:
+    - henneth
