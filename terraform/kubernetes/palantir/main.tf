@@ -1,7 +1,7 @@
 module "grafana" {
   source = "./modules/grafana"
 
-  namespace = kubernetes_namespace.palantir.metadata[0].name
+  namespace      = kubernetes_namespace.palantir.metadata[0].name
   admin_password = data.sops_file.grafana.data["admin_password"]
 }
 
@@ -35,4 +35,11 @@ module "ambient_weather_exporter" {
   sensor_1_name       = "chicken_coop"
   sensor_3_name       = "shop"
   sensor_4_name       = "chicken_run"
+}
+
+module "omlet_exporter" {
+  source = "./modules/omlet-exporter"
+
+  namespace     = kubernetes_namespace.palantir.metadata[0].name
+  omlet_api_key = data.sops_file.omlet_exporter.data["api_key"]
 }
