@@ -21,3 +21,11 @@ crash.log
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+
+# Service runtime data
+services/*/data/
+
+# Local environment files
+.env
+.env.*

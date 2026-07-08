@@ -13,3 +13,7 @@ data "sops_file" "ambient_weather_exporter" {
 data "sops_file" "omlet_exporter" {
   source_file = "${path.module}/../../../secrets/omlet-exporter.yaml"
 }
+
+data "sops_file" "unifi_protect_snapshot" {
+  source_file = "${path.module}/../../../secrets/unifi-protect-snapshot.yaml"
+}

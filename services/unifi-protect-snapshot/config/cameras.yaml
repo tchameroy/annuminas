@@ -1,0 +1,24 @@
+cameras:
+  - name: doorbell
+    display_name: Doorbell
+    id: 6343094a0099b603870060d6
+    enabled: true
+    refresh_seconds: 60
+
+  - name: g3-instant
+    display_name: G3 Instant
+    id: 643f00d303848a03870061ff
+    enabled: true
+    refresh_seconds: 60
+
+  - name: coop
+    display_name: Chicken coop
+    id: 6a3da90600032e03e45936f4
+    enabled: true
+    refresh_seconds: 60
+
+  - name: run
+    display_name: Chicken run
+    id: 6a3ed15500402e03e45a6d2e
+    enabled: true
+    refresh_seconds: 60

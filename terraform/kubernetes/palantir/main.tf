@@ -43,3 +43,19 @@ module "omlet_exporter" {
   namespace     = kubernetes_namespace.palantir.metadata[0].name
   omlet_api_key = data.sops_file.omlet_exporter.data["api_key"]
 }
+
+module "unifi_protect_snapshot" {
+  source = "./modules/unifi-protect-snapshot"
+
+  namespace = kubernetes_namespace.palantir.metadata[0].name
+
+  camera_config_file = "${path.module}/../../../services/unifi-protect-snapshot/config/cameras.yaml"
+
+  unifi_host     = "unifi.ennor"
+  unifi_username = data.sops_file.unifi_protect_snapshot.data["username"]
+  unifi_password = data.sops_file.unifi_protect_snapshot.data["password"]
+
+  depends_on = [
+    module.kube_prometheus_stack
+  ]
+}
