@@ -88,9 +88,15 @@ async def fetch_snapshot(
     metadata_path = camera_dir / "metadata.json"
 
     try:
-        response = await client.get(
-            f"https://{UNIFI_HOST}/proxy/protect/integration/v1/cameras/{camera_id}/snapshot"
-        )
+        snapshot_url = f"https://{UNIFI_HOST}/proxy/protect/integration/v1/cameras/{camera_id}/snapshot"
+
+        response = await client.get(snapshot_url)
+
+        if response.status_code == 401:
+            print(f"Session expired while fetching camera={camera_name}; logging in again", flush=True)
+            await login(client)
+            response = await client.get(snapshot_url)
+
         response.raise_for_status()
 
         image = response.content
@@ -113,7 +119,9 @@ async def fetch_snapshot(
         snapshot_last_success.labels(camera=camera_name).set(captured)
         snapshot_size.labels(camera=camera_name).set(len(image))
 
-    except Exception:
+    except Exception as error:
+        print(f"Snapshot fetch failed for camera={camera_name}: {error}", flush=True)
+
         snapshot_success.labels(camera=camera_name).set(0)
         snapshot_failures.labels(camera=camera_name).inc()
 
@@ -162,7 +170,15 @@ def latest_snapshot(camera_name: str) -> Response:
     if not path.exists():
         raise HTTPException(status_code=404, detail="Snapshot not found")
 
-    return Response(content=path.read_bytes(), media_type="image/jpeg")
+    return Response(
+        content=path.read_bytes(),
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        },
+    )
 
 
 @app.get("/cameras/{camera_name}/metadata.json")
