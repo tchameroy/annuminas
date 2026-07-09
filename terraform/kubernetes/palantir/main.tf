@@ -59,3 +59,15 @@ module "unifi_protect_snapshot" {
     module.kube_prometheus_stack
   ]
 }
+
+module "weather_adapter" {
+  source = "./modules/weather-adapter"
+
+  namespace = kubernetes_namespace.palantir.metadata[0].name
+
+  nws_forecast_url = data.sops_file.weather_adapter.data["nws_forecast_url"]
+
+  depends_on = [
+    module.kube_prometheus_stack
+  ]
+}
