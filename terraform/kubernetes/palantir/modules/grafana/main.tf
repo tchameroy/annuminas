@@ -32,8 +32,8 @@ resource "helm_release" "beacons" {
       value = "false"
     },
     {
-    name  = "adminPassword"
-    value = var.admin_password
+      name  = "adminPassword"
+      value = var.admin_password
     }
   ]
 }

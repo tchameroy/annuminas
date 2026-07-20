@@ -39,8 +39,8 @@ resource "kubernetes_deployment" "weather_adapter" {
 
       spec {
         container {
-          name  = "weather-adapter"
-          image = var.image
+          name              = "weather-adapter"
+          image             = var.image
           image_pull_policy = "Always"
 
           port {

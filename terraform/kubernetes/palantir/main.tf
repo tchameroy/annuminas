@@ -71,3 +71,16 @@ module "weather_adapter" {
     module.kube_prometheus_stack
   ]
 }
+
+module "seaweedfs" {
+  source = "./modules/seaweedfs"
+
+  namespace = kubernetes_namespace.palantir.metadata[0].name
+
+  access_key = data.sops_file.seaweedfs.data["access_key"]
+  secret_key = data.sops_file.seaweedfs.data["secret_key"]
+
+  depends_on = [
+    module.kube_prometheus_stack
+  ]
+}

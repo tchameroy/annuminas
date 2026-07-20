@@ -21,3 +21,7 @@ data "sops_file" "unifi_protect_snapshot" {
 data "sops_file" "weather_adapter" {
   source_file = "${path.module}/../../../secrets/weather-adapter.yaml"
 }
+
+data "sops_file" "seaweedfs" {
+  source_file = "${path.module}/../../../secrets/seaweedfs.yaml"
+}
