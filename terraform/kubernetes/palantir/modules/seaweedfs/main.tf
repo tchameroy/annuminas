@@ -71,6 +71,8 @@ resource "kubernetes_deployment_v1" "seaweedfs" {
             "mini",
             "-dir=/data",
             "-ip=0.0.0.0",
+            "-metricsPort=9327",
+            "-metricsIp=0.0.0.0",
           ]
 
           env {
@@ -118,6 +120,12 @@ resource "kubernetes_deployment_v1" "seaweedfs" {
           port {
             name           = "filer"
             container_port = 8888
+          }
+
+          port {
+            name           = "metrics"
+            container_port = 9327
+            protocol       = "TCP"
           }
 
           resources {
@@ -205,6 +213,54 @@ resource "kubernetes_service_v1" "seaweedfs" {
       target_port = "filer"
     }
 
+    port {
+      name        = "metrics"
+      port        = 9327
+      target_port = "metrics"
+    }
+
     type = "ClusterIP"
   }
+}
+
+resource "kubernetes_manifest" "seaweedfs_service_monitor" {
+  manifest = {
+    apiVersion = "monitoring.coreos.com/v1"
+    kind       = "ServiceMonitor"
+
+    metadata = {
+      name      = local.name
+      namespace = var.namespace
+
+      labels = {
+        release = "beacons"
+      }
+    }
+
+    spec = {
+      selector = {
+        matchLabels = {
+          app = local.name
+        }
+      }
+
+      namespaceSelector = {
+        matchNames = [
+          var.namespace
+        ]
+      }
+
+      endpoints = [
+        {
+          port     = "metrics"
+          path     = "/metrics"
+          interval = "1m"
+        }
+      ]
+    }
+  }
+
+  depends_on = [
+    kubernetes_service_v1.seaweedfs
+  ]
 }
