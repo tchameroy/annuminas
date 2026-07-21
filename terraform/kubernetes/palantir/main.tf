@@ -9,6 +9,9 @@ module "kube_prometheus_stack" {
   source = "./modules/kube-prometheus-stack"
 
   namespace = kubernetes_namespace.palantir.metadata[0].name
+
+  thanos_object_store_access_key = data.sops_file.seaweedfs.data["access_key"]
+  thanos_object_store_secret_key = data.sops_file.seaweedfs.data["secret_key"]
 }
 
 module "proxmox_exporter" {
@@ -82,5 +85,17 @@ module "seaweedfs" {
 
   depends_on = [
     module.kube_prometheus_stack
+  ]
+}
+
+module "thanos" {
+  source = "./modules/thanos"
+
+  namespace            = kubernetes_namespace.palantir.metadata[0].name
+  objstore_secret_name = module.kube_prometheus_stack.thanos_objstore_secret_name
+
+  depends_on = [
+    module.kube_prometheus_stack,
+    module.seaweedfs,
   ]
 }
