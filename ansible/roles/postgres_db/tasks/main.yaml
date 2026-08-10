@@ -1,0 +1,24 @@
+- name: Install PostgreSQL Python dependencies
+  ansible.builtin.apt:
+    name:
+      - python3-psycopg2
+      - acl
+    state: present
+    update_cache: true
+
+- name: Create PostgreSQL login roles
+  community.postgresql.postgresql_user:
+    name: "{{ item.user }}"
+    password: "{{ item.password }}"
+    state: present
+  become_user: postgres
+  loop: "{{ postgres_databases }}"
+  no_log: true
+
+- name: Create PostgreSQL databases
+  community.postgresql.postgresql_db:
+    name: "{{ item.database }}"
+    owner: "{{ item.user }}"
+    state: present
+  become_user: postgres
+  loop: "{{ postgres_databases }}"

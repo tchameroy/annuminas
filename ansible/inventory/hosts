@@ -1,7 +1,9 @@
 [all]
 henneth ansible_host=192.168.0.31
+mazarbul ansible_host=192.168.0.222
 moria ansible_host=192.168.0.49
 palantir ansible_host=192.168.0.120
+scout ansible_host=192.168.0.122
 
 [baremetal]
 henneth
@@ -16,17 +18,26 @@ palantir
 [kubernetes_control_plane]
 palantir cluster_name=palantir
 
+[postgres]
+mazarbul
+
 [proxmox]
 moria
 
 [tailscale]
 henneth
+mazarbul
 moria
 palantir
+scout
 
 [ubuntu]
 henneth
+mazarbul
 palantir
+scout
 
 [vms]
+mazarbul
 palantir
+scout

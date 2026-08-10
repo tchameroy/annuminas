@@ -1,0 +1,8 @@
+postgres_packages:
+  - postgresql
+  - postgresql-contrib
+
+postgres_port: 5432
+postgres_listen_addresses: "*"
+
+postgres_allowed_networks: []

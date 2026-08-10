@@ -1,0 +1,54 @@
+- name: Install PostgreSQL packages
+  ansible.builtin.apt:
+    name: "{{ postgres_packages }}"
+    state: present
+    update_cache: true
+
+- name: Find PostgreSQL configuration file
+  ansible.builtin.find:
+    paths: /etc/postgresql
+    patterns: postgresql.conf
+    recurse: true
+    file_type: file
+  register: postgres_config_files
+
+- name: Fail if PostgreSQL configuration was not found
+  ansible.builtin.fail:
+    msg: "Unable to locate postgresql.conf under /etc/postgresql"
+  when: postgres_config_files.matched == 0
+
+- name: Set PostgreSQL configuration directory
+  ansible.builtin.set_fact:
+    postgres_config_dir: "{{ postgres_config_files.files[0].path | dirname }}"
+
+- name: Ensure PostgreSQL conf.d directory exists
+  ansible.builtin.file:
+    path: "{{ postgres_config_dir }}/conf.d"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0755"
+
+- name: Deploy Annuminas PostgreSQL configuration
+  ansible.builtin.template:
+    src: annuminas.conf.j2
+    dest: "{{ postgres_config_dir }}/conf.d/annuminas.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart postgresql
+
+- name: Deploy PostgreSQL client authentication configuration
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ postgres_config_dir }}/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgresql
+
+- name: Ensure PostgreSQL is enabled and running
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true

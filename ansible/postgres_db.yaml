@@ -1,0 +1,21 @@
+- hosts: postgres
+  gather_facts: true
+  become: true
+
+  pre_tasks:
+    - name: Decrypt PostgreSQL database configuration
+      ansible.builtin.command:
+        cmd: sops --decrypt ../secrets/postgres_databases.yaml
+      delegate_to: localhost
+      become: false
+      register: postgres_secrets
+      changed_when: false
+      no_log: true
+
+    - name: Load PostgreSQL database configuration
+      ansible.builtin.set_fact:
+        postgres_databases: "{{ (postgres_secrets.stdout | from_yaml).postgres_databases }}"
+      no_log: true
+
+  roles:
+    - postgres_db

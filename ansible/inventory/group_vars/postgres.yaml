@@ -1,0 +1,2 @@
+postgres_allowed_networks:
+  - "100.64.0.0/10"
