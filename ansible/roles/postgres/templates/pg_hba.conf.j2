@@ -15,3 +15,8 @@ host    all             all             ::1/128                 scram-sha-256
 {% for network in postgres_allowed_networks %}
 host    all             all             {{ network }}            scram-sha-256
 {% endfor %}
+
+# Application-specific PostgreSQL access
+{% for rule in postgres_hba_rules | default([]) %}
+{{ rule.type }}    {{ rule.database }}    {{ rule.user }}    {{ rule.address }}    {{ rule.method }}
+{% endfor %}
