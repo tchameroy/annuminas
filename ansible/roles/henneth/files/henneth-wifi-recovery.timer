@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Henneth Wi-Fi association periodically
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=30s
+AccuracySec=2s
+Unit=henneth-wifi-recovery.service
+
+[Install]
+WantedBy=timers.target

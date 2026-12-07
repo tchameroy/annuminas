@@ -3,3 +3,4 @@ uvicorn[standard]
 httpx
 prometheus-client
 pyyaml
+websockets>=14,<17

@@ -4,6 +4,7 @@ import time
 from datetime import datetime
 from typing import Any, Optional
 
+import requests
 from prometheus_client import Gauge, start_http_server
 from smartcoop.api.omlet import Omlet
 from smartcoop.client import SmartCoopClient
@@ -54,9 +55,23 @@ def parse_timestamp(value: Optional[str]) -> float:
         return 0
 
 
+class BoundedSmartCoopClient(SmartCoopClient):
+    """Use bounded, read-only SDK requests so an outage cannot freeze polling."""
+
+    def get(self, endpoint, params=None):
+        response = requests.get(
+            f"{self.base_url}/{endpoint}",
+            headers=self._get_headers(),
+            params=params,
+            timeout=(5, 15),
+        )
+        response.raise_for_status()
+        return response.json()
+
+
 class OmletExporter:
     def __init__(self, api_key: str):
-        client = SmartCoopClient(client_secret=api_key)
+        client = BoundedSmartCoopClient(client_secret=api_key)
         self.omlet = Omlet(client)
 
         self.api_up = Gauge(
@@ -207,18 +222,25 @@ class OmletExporter:
             ["device_name", "action"],
         )
 
+    def clear_device_metrics(self) -> None:
+        # Drop obsolete label values and avoid presenting old data as current.
+        for metric in vars(self).values():
+            if isinstance(metric, Gauge) and metric not in (
+                self.api_up, self.last_scrape_timestamp
+            ):
+                metric.clear()
+
     def scrape_once(self) -> None:
         self.last_scrape_timestamp.set(time.time())
-
         try:
             devices = self.omlet.get_devices()
+            for device in devices:
+                self.collect_device(device)
             self.api_up.set(1)
         except Exception:
             self.api_up.set(0)
+            self.clear_device_metrics()
             raise
-
-        for device in devices:
-            self.collect_device(device)
 
     def collect_device(self, device: Any) -> None:
         device_name = safe_str(device.name)

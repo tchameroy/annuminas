@@ -2,6 +2,11 @@ import asyncio
 import json
 import os
 import time
+import logging
+import ssl
+from urllib.parse import urlsplit
+
+import websockets
 from pathlib import Path
 
 import httpx
@@ -10,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, generate_latest
 
 app = FastAPI(title="unifi-protect-snapshot")
+logger = logging.getLogger("unifi_protect_snapshot")
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 CONFIG_PATH = Path(os.getenv("CONFIG_PATH", "/config/cameras.yaml"))
@@ -75,73 +81,154 @@ async def login(client: httpx.AsyncClient) -> None:
     response.raise_for_status()
 
 
-async def fetch_snapshot(
-    client: httpx.AsyncClient,
-    camera_name: str,
-    camera_display_name: str,
-    camera_id: str,
-) -> None:
-    camera_dir = DATA_DIR / camera_name
-    camera_dir.mkdir(parents=True, exist_ok=True)
-
-    snapshot_path = camera_dir / "latest.jpg"
-    metadata_path = camera_dir / "metadata.json"
-
+async def livestream_snapshot(client: httpx.AsyncClient, camera_id: str, channel: int = 1) -> bytes:
+    """Extract one frame from Protect's authenticated fMP4 livestream."""
+    response = await client.get(
+        f"https://{UNIFI_HOST}/proxy/protect/api/ws/livestream",
+        params={"camera": camera_id, "channel": str(channel), "lens": "0", "type": "fmp4",
+                "chunkSize": "16384", "fragmentDurationMillis": "1000", "progressive": "",
+                "allowPartialGOP": "", "rebaseTimestampsToZero": "true",
+                "useWallClock": "false", "requestId": "snapshot-service"},
+    )
+    if response.status_code == 401:
+        await login(client)
+        response = await client.get(response.request.url)
+    response.raise_for_status()
+    minted = urlsplit(response.json()["url"])
+    if minted.scheme != "wss" or not minted.path.startswith("/ws/livestream"):
+        raise ValueError("Invalid Protect livestream URL")
+    url = f"wss://{UNIFI_HOST}/proxy/protect{minted.path}?{minted.query}"
+    context = ssl.create_default_context()
+    if not VERIFY_SSL:
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    headers = {"Cookie": "; ".join(f"{k}={v}" for k, v in client.cookies.items())}
+    buffer = bytearray()
+    init = None
+    parts = {}
+    segments = 0
+    media = bytearray()
+    async with asyncio.timeout(20):
+        async with websockets.connect(url, ssl=context, additional_headers=headers,
+                                      open_timeout=8, max_size=8 * 1024 * 1024) as socket:
+            while segments < 2:
+                message = await socket.recv()
+                if not isinstance(message, bytes):
+                    continue
+                buffer.extend(message)
+                while len(buffer) >= 4:
+                    kind = buffer[0]
+                    length = int.from_bytes(buffer[1:4], "big")
+                    if kind not in range(247, 256) or length > 8 * 1024 * 1024:
+                        raise ValueError("Invalid Protect livestream frame")
+                    if len(buffer) < length + 4:
+                        break
+                    data = bytes(buffer[4:4 + length])
+                    del buffer[:4 + length]
+                    if kind == 250:
+                        init = data
+                    elif kind == 249:
+                        parts = {}
+                    elif kind in (251, 252, 253, 254):
+                        parts.setdefault(kind, []).append(data)
+                    elif kind == 255:
+                        if init is None:
+                            continue
+                        for part in (251, 254, 252, 253):
+                            for chunk in parts.get(part, []):
+                                media.extend(chunk)
+                        segments += 1
+                        if len(media) > 16 * 1024 * 1024:
+                            raise ValueError("Protect livestream exceeded size limit")
+    process = await asyncio.create_subprocess_exec(
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
+        "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1",
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+    )
     try:
+        async with asyncio.timeout(15):
+            image, _ = await process.communicate(init + media)
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    if process.returncode != 0 or not image.startswith(b"\xff\xd8") or not image.endswith(b"\xff\xd9"):
+        raise ValueError("Unable to decode livestream JPEG")
+    return image
+
+
+def atomic_write(path: Path, data: bytes) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_bytes(data)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+async def fetch_snapshot(client: httpx.AsyncClient, camera_name: str,
+                         camera_display_name: str, camera_id: str) -> None:
+    camera_dir = DATA_DIR / camera_name
+    try:
+        camera_dir.mkdir(parents=True, exist_ok=True)
         snapshot_url = f"https://{UNIFI_HOST}/proxy/protect/integration/v1/cameras/{camera_id}/snapshot"
-
-        response = await client.get(snapshot_url)
-
-        if response.status_code == 401:
-            print(f"Session expired while fetching camera={camera_name}; logging in again", flush=True)
-            await login(client)
+        try:
             response = await client.get(snapshot_url)
-
-        response.raise_for_status()
-
-        image = response.content
+            if response.status_code == 401:
+                await login(client)
+                response = await client.get(snapshot_url)
+            response.raise_for_status()
+            image = response.content
+            if not image.startswith(b"\xff\xd8") or not image.endswith(b"\xff\xd9"):
+                raise ValueError("Protect returned an invalid JPEG")
+        except (httpx.HTTPError, ValueError) as error:
+            logger.warning("Native snapshot failed camera=%s error=%s; trying livestream",
+                           camera_name, type(error).__name__)
+            for attempt in range(2):
+                try:
+                    image = await livestream_snapshot(client, camera_id, channel=1 if attempt == 0 else 2)
+                    break
+                except Exception as fallback_error:
+                    if attempt == 1:
+                        raise
+                    logger.warning("Livestream retry camera=%s error=%s",
+                                   camera_name, type(fallback_error).__name__)
+                    await asyncio.sleep(1)
         captured = int(time.time())
-
-        snapshot_path.write_bytes(image)
-
-        metadata = {
-            "name": camera_name,
-            "display_name": camera_display_name,
-            "id": camera_id,
-            "captured": captured,
-            "size": len(image),
-            "success": True,
-        }
-
-        metadata_path.write_text(json.dumps(metadata, indent=2))
-
+        metadata = {"name": camera_name, "display_name": camera_display_name, "id": camera_id,
+                    "captured": captured, "size": len(image), "success": True}
+        atomic_write(camera_dir / "latest.jpg", image)
+        atomic_write(camera_dir / "metadata.json", json.dumps(metadata, indent=2).encode())
         snapshot_success.labels(camera=camera_name).set(1)
         snapshot_last_success.labels(camera=camera_name).set(captured)
         snapshot_size.labels(camera=camera_name).set(len(image))
-
     except Exception as error:
-        print(f"Snapshot fetch failed for camera={camera_name}: {error}", flush=True)
-
+        logger.error("Snapshot fetch failed camera=%s error=%s", camera_name, type(error).__name__)
         snapshot_success.labels(camera=camera_name).set(0)
         snapshot_failures.labels(camera=camera_name).inc()
 
 
+async def camera_loop(camera: dict) -> None:
+    name = camera["name"]
+    async with httpx.AsyncClient(verify=VERIFY_SSL, timeout=8.0) as client:
+        authenticated = False
+        while True:
+            try:
+                if not authenticated:
+                    await login(client)
+                    authenticated = True
+                await fetch_snapshot(client, name, camera.get("display_name", name), camera["id"])
+            except Exception as error:
+                authenticated = False
+                logger.error("Camera loop failed camera=%s error=%s", name, type(error).__name__)
+                snapshot_success.labels(camera=name).set(0)
+                snapshot_failures.labels(camera=name).inc()
+            await asyncio.sleep(DEFAULT_REFRESH_SECONDS)
+
+
 async def snapshot_loop() -> None:
     cameras = load_cameras()
-
-    async with httpx.AsyncClient(verify=VERIFY_SSL, timeout=30.0) as client:
-        await login(client)
-
-        while True:
-            for camera in cameras:
-                await fetch_snapshot(
-                    client=client,
-                    camera_name=camera["name"],
-                    camera_display_name=camera.get("display_name", camera["name"]),
-                    camera_id=camera["id"],
-                )
-
-            await asyncio.sleep(DEFAULT_REFRESH_SECONDS)
+    await asyncio.gather(*(camera_loop(camera) for camera in cameras))
 
 
 @app.on_event("startup")

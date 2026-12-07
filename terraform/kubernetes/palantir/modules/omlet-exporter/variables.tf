@@ -4,7 +4,7 @@ variable "namespace" {
 
 variable "image" {
   type    = string
-  default = "ghcr.io/tchameroy/annuminas/omlet-exporter:v0.1.4"
+  default = "ghcr.io/tchameroy/annuminas/omlet-exporter:v0.1.6"
 }
 
 variable "omlet_api_key" {

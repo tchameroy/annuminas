@@ -29,3 +29,15 @@ services/*/data/
 # Local environment files
 .env
 .env.*
+
+# Private AI agent instructions and working files
+AGENTS.md
+AGENTS.local.md
+.agents/
+.agent/
+.agent-work/
+.codex/
+.claude/
+.cursor/
+CLAUDE.md
+GEMINI.md

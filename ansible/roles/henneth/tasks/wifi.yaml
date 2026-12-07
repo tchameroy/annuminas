@@ -1,0 +1,80 @@
+---
+- name: Read Henneth Wi-Fi recovery settings
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - connection.autoconnect-retries,802-11-wireless.powersave
+      - connection
+      - show
+      - "{{ henneth_wifi_connection }}"
+  register: henneth_wifi_settings
+  changed_when: false
+
+- name: Keep retrying Wi-Fi and disable Wi-Fi power saving
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - connection
+      - modify
+      - "{{ henneth_wifi_connection }}"
+      - connection.autoconnect-retries
+      - "0"
+      - 802-11-wireless.powersave
+      - "2"
+  when: henneth_wifi_settings.stdout_lines != ['0', 'disable']
+
+- name: Read active wireless power management state
+  ansible.builtin.command:
+    argv:
+      - iwconfig
+      - "{{ henneth_wifi_interface }}"
+  register: henneth_wifi_radio
+  changed_when: false
+
+- name: Disable power management on the active Wi-Fi interface
+  ansible.builtin.command:
+    argv:
+      - iwconfig
+      - "{{ henneth_wifi_interface }}"
+      - power
+      - "off"
+  when: "'Power Management:on' in henneth_wifi_radio.stdout"
+
+- name: Install Henneth Wi-Fi recovery program
+  ansible.builtin.copy:
+    src: henneth-wifi-recovery
+    dest: /usr/local/sbin/henneth-wifi-recovery
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install Henneth Wi-Fi recovery service
+  ansible.builtin.template:
+    src: henneth-wifi-recovery.service.j2
+    dest: /etc/systemd/system/henneth-wifi-recovery.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Install Henneth Wi-Fi recovery timer
+  ansible.builtin.copy:
+    src: henneth-wifi-recovery.timer
+    dest: /etc/systemd/system/henneth-wifi-recovery.timer
+    owner: root
+    group: root
+    mode: '0644'
+  register: henneth_wifi_timer
+
+- name: Enable Henneth Wi-Fi recovery timer
+  ansible.builtin.systemd:
+    name: henneth-wifi-recovery.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply updated Henneth Wi-Fi recovery timer schedule
+  ansible.builtin.systemd:
+    name: henneth-wifi-recovery.timer
+    state: restarted
+  when: henneth_wifi_timer.changed

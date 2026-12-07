@@ -1,0 +1,13 @@
+[Unit]
+Description=Recover Henneth Wi-Fi association after sustained loss
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+StateDirectory=henneth-wifi-recovery
+StateDirectoryMode=0700
+ExecStart=/usr/local/sbin/henneth-wifi-recovery --interface {{ henneth_wifi_interface | quote }} --profile {{ henneth_wifi_connection | quote }} --pci {{ henneth_wifi_pci | quote }}
+ExecStopPost=/usr/local/sbin/henneth-wifi-recovery --interface {{ henneth_wifi_interface | quote }} --profile {{ henneth_wifi_connection | quote }} --pci {{ henneth_wifi_pci | quote }} --ensure-bound
+TimeoutStartSec=90
+TimeoutStopSec=30

@@ -1,3 +1,7 @@
 henneth_user: strider
 henneth_user_uid: 1000
 henneth_rdp_user: strider
+henneth_wifi_connection: Whispers
+henneth_wifi_interface: wlp0s20f3
+
+henneth_wifi_pci: "0000:00:14.3"

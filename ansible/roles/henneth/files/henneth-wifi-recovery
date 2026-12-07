@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Recover a persistently unassociated Wi-Fi interface without network dependencies."""
+import argparse
+import json
+import logging
+import os
+from pathlib import Path
+import subprocess
+import time
+
+LOG = logging.getLogger("henneth-wifi-recovery")
+STATE = Path('/var/lib/henneth-wifi-recovery/state.json')
+DRIVER = Path('/sys/bus/pci/drivers/iwlwifi')
+PCI = Path('/sys/bus/pci/devices')
+
+
+def command(args, timeout=35):
+    try:
+        result = subprocess.run(args, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=timeout, check=False)
+        if result.returncode:
+            LOG.warning('command=%s exit_status=%s', args[0], result.returncode)
+        return result
+    except (OSError, subprocess.TimeoutExpired) as error:
+        LOG.warning('command=%s error=%s', args[0], type(error).__name__)
+        return None
+
+
+def ensure_bound(pci):
+    device = PCI / pci
+    if not device.exists() or (device / 'driver').exists():
+        return
+    command(['/sbin/modprobe', 'iwlwifi'], timeout=15)
+    try:
+        (DRIVER / 'bind').write_text(pci)
+        LOG.info('wireless adapter bound to iwlwifi')
+    except OSError as error:
+        LOG.error('wireless adapter bind failed: %s', type(error).__name__)
+
+
+def reset_adapter(pci):
+    device = PCI / pci
+    if not device.exists() or not (device / 'driver').is_symlink():
+        ensure_bound(pci)
+        return
+    if (device / 'driver').resolve() != DRIVER.resolve():
+        LOG.error('wireless adapter is not bound to iwlwifi; refusing reset')
+        return
+    try:
+        (DRIVER / 'unbind').write_text(pci)
+        LOG.warning('wireless adapter unbound for recovery')
+    finally:
+        ensure_bound(pci)
+
+
+def decide(state, healthy, now):
+    """Return the next action; persist its cooldown before performing it."""
+    if healthy:
+        state['failures'] = 0
+        return None
+    state['failures'] = state.get('failures', 0) + 1
+    for name, threshold, cooldown in [('adapter', 20, 3600), ('manager', 10, 900), ('reconnect', 3, 300)]:
+        last = state.get('last_' + name)
+        if state['failures'] >= threshold and (last is None or now - last >= cooldown):
+            state['last_' + name] = now
+            return name
+    return None
+
+
+def is_activating(status):
+    if status is None or status.returncode:
+        return False
+    try:
+        return 40 <= int(status.stdout.strip().split()[0]) <= 90
+    except (ValueError, IndexError):
+        return False
+
+
+def read_state():
+    try:
+        result = json.loads(STATE.read_text())
+        if not isinstance(result, dict):
+            raise ValueError('invalid state')
+        return result
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError):
+        LOG.error('invalid state; starting new recovery observation')
+        return {}
+
+
+def save_state(state):
+    tmp = STATE.with_suffix('.tmp')
+    tmp.write_text(json.dumps(state))
+    os.replace(tmp, STATE)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--interface', required=True)
+    parser.add_argument('--profile', required=True)
+    parser.add_argument('--pci', required=True)
+    parser.add_argument('--ensure-bound', action='store_true')
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format='%(message)s')
+    ensure_bound(args.pci)
+    if args.ensure_bound:
+        return
+    manager = command(['/usr/bin/systemctl', 'is-active', '--quiet', 'NetworkManager.service'], timeout=10)
+    if manager is None:
+        LOG.warning('NetworkManager status unavailable; skipping recovery')
+        return
+    healthy = False
+    status = None
+    if manager.returncode == 0:
+        # Honor an intentionally disabled or hardware-blocked radio; do not force it on.
+        radio = command(['/usr/bin/nmcli', '-t', '-f', 'WIFI', 'radio'])
+        if radio is None or radio.returncode or radio.stdout.strip() != 'enabled':
+            LOG.warning('Wi-Fi radio disabled or unavailable; skipping recovery')
+            return
+        interface_exists = Path('/sys/class/net', args.interface).exists()
+        status = command(['/usr/bin/nmcli', '-g', 'GENERAL.STATE', 'device', 'show', args.interface])
+        if interface_exists and (status is None or status.returncode):
+            LOG.warning('Wi-Fi status unavailable; skipping recovery')
+            return
+        healthy = bool(status and status.returncode == 0 and status.stdout.strip().startswith('100 '))
+        if healthy:
+            try:
+                healthy = Path('/sys/class/net', args.interface, 'carrier').read_text().strip() == '1'
+            except OSError:
+                healthy = False
+    state = read_state()
+    previous_failures = state.get('failures', 0)
+    action = decide(state, healthy, time.time())
+    if action == 'reconnect' and is_activating(status):
+        state.pop('last_reconnect', None)
+        action = None
+        LOG.info('NetworkManager is already connecting; preserving its current attempt')
+    if healthy and previous_failures:
+        LOG.info('Wi-Fi association recovered after %d failed checks', previous_failures)
+    elif not healthy and previous_failures == 0:
+        LOG.warning('Wi-Fi association unavailable; monitoring for sustained loss')
+    save_state(state)
+    if not action:
+        return
+    LOG.warning('Wi-Fi unassociated for %d checks; recovery=%s', state['failures'], action)
+    if action == 'reconnect':
+        command(['/usr/bin/nmcli', '--wait', '25', 'connection', 'up', 'id', args.profile,
+                 'ifname', args.interface], timeout=30)
+    elif action == 'manager':
+        command(['/usr/bin/systemctl', 'restart', 'NetworkManager.service'], timeout=45)
+    else:
+        reset_adapter(args.pci)
+
+
+if __name__ == '__main__':
+    main()

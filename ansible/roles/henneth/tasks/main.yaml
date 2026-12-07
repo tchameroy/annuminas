@@ -2,3 +2,6 @@
   ansible.builtin.import_tasks: gnome_desktop.yaml
 - name: Setup GNOME Remote Desktop
   ansible.builtin.import_tasks: gnome_remote_desktop.yaml
+- name: Configure Henneth Wi-Fi reliability
+  ansible.builtin.import_tasks: wifi.yaml
+  tags: [henneth_wifi]

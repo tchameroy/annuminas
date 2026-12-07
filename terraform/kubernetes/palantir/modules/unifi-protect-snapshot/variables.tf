@@ -4,7 +4,7 @@ variable "namespace" {
 
 variable "image" {
   type    = string
-  default = "ghcr.io/tchameroy/unifi-protect-snapshot:v0.1.3"
+  default = "ghcr.io/tchameroy/unifi-protect-snapshot:v0.1.5"
 }
 
 variable "unifi_host" {
